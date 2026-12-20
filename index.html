@@ -598,6 +598,8 @@
         class="w-full bg-transparent py-1 text-[13.5px] font-medium tracking-tight text-white placeholder-slate-400/75 outline-none"
       />
 
+      <button id="btn-lang-toggle" type="button" title="Switch mic language (Hindi+Hinglish / English)" class="dock-icon-btn h-7 px-2 shrink-0 rounded-full border border-white/10 font-mono-num text-[10px] font-semibold tracking-wider text-sky-300 hover:text-white transition">HI</button>
+
       <button id="btn-voice-toggle" type="button" title="Toggle voice output" class="dock-icon-btn h-7 w-7 shrink-0 flex items-center justify-center">
         <svg id="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         <svg id="icon-vol-off" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
@@ -836,6 +838,7 @@
         camTarget: 'earth',
         voiceOn: true,
         liveMicOn: false,
+        micLang: 'hi-IN',
         voiceSleeping: false,
         isSpeaking: false,
         micCooldownUntil: 0,
@@ -1938,7 +1941,7 @@
         const t50High = getYearTemp(state.city, 2050, 'SSP5-8.5');
         const topQ = state.quakes && state.quakes[0] ? `M${Number(state.quakes[0].mag).toFixed(1)} ${state.quakes[0].place}` : 'syncing';
         const topN = state.neos && state.neos[0] ? `${state.neos[0].des} at ${state.neos[0].distLd} LD (${state.neos[0].vel} km/s)` : 'syncing';
-        const prompt = `You are AETHER, a live 3D Climate & Space Data Explorer voice assistant built for school students (current level: Class ${state.grade}). Live telemetry: City=${state.city} (${c.temp.toFixed(1)}°C, US AQI ${Math.round(c.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C), Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Answer the user clearly like JARVIS in 2 short spoken sentences (max 42 words), zero markdown or asterisks, matching the user's language (${lang === 'hi' ? 'natural Hinglish/Hindi' : 'English'}).\n\nUser: ${queryText}`;
+        const prompt = `You are AETHER, a sharp, warm JARVIS-style live 3D Climate & Space Data Explorer voice assistant for a Class ${state.gradeLevel} student. Live telemetry: City=${state.city} (${c.temp.toFixed(1)}°C, US AQI ${Math.round(c.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C), Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Reply naturally like JARVIS in 2 crisp spoken sentences (max 42 words), zero markdown or asterisks. Match the user's exact language: if the user spoke Hindi or Hinglish, reply in natural conversational Hindi/Hinglish; if English, reply in crisp English.\n\nUser: ${queryText}`;
         try {
           const ctrl = new AbortController();
           const tmr = setTimeout(() => ctrl.abort(), 7000);
@@ -2193,7 +2196,8 @@
         if (gemReply) reply = gemReply;
         setAIStatus(state.voiceOn ? 'Speaking' : '', state.voiceOn);
         showAIResponse(q, reply, chips);
-        speakNatural(reply, lang);
+        const replyLang = detectLang(reply);
+        speakNatural(reply, replyLang === 'hi' ? 'hi' : lang);
       }
 
       function flushPendingVoice() {
@@ -2227,11 +2231,11 @@
         rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
-        rec.lang = 'en-IN';
+        rec.lang = state.micLang || 'hi-IN';
 
-        const CASUAL_IGNORE_RE = /^(ok|okay|ok got it|okay got it|okay i got it|ok i got it|got it|i got it|hmm|hm|uh|um|haan|han|achha|accha|theek hai|thik hai|nice|cool|fine|alright|right|yeah|yep|yup)$/i;
-        const SLEEP_RE = /\b(stop|sleep|ruko|ruk ja|chup|band karo|shut up|standby|quiet)\b/i;
-        const WAKE_RE = /\b(start|wake up|wake|hey aether|aether|jarvis|chalu karo|shuru karo|resume)\b/i;
+        const CASUAL_IGNORE_RE = /^(ok|okay|ok got it|okay got it|okay i got it|ok i got it|got it|i got it|hmm|hm|uh|um|haan|han|achha|accha|theek hai|thik hai|nice|cool|fine|alright|right|yeah|yep|yup|ओके|ठीक है|अच्छा|हां|हाँ|हूं|हूँ)$/i;
+        const SLEEP_RE = /(?:\b(?:stop|sleep|ruko|ruk ja|chup|band karo|shut up|standby|quiet)\b|स्टॉप|रुको|रुक जा|चुप|बंद करो|शांत)/i;
+        const WAKE_RE = /(?:\b(?:start|wake up|wake|hey aether|aether|jarvis|chalu karo|shuru karo|resume)\b|स्टार्ट|शुरू करो|चालू करो|जागो|ईथर|जार्विस)/i;
 
         rec.onstart = () => {
           setMicUI(true);
@@ -2557,6 +2561,13 @@
       });
       document.getElementById('btn-stop-voice').addEventListener('click', stopSpeechHard);
       document.getElementById('btn-close-ai').addEventListener('click', () => { stopSpeechHard(); hideAICardSmooth(); });
+      document.getElementById('btn-lang-toggle').addEventListener('click', e => {
+        state.micLang = state.micLang === 'hi-IN' ? 'en-IN' : 'hi-IN';
+        e.currentTarget.textContent = state.micLang === 'hi-IN' ? 'HI' : 'EN';
+        if (state.liveMicOn && !state.isSpeaking) {
+          startMicEngine();
+        }
+      });
       document.getElementById('btn-voice-toggle').addEventListener('click', () => {
         state.voiceOn = !state.voiceOn;
         document.getElementById('icon-vol-on').classList.toggle('hidden', !state.voiceOn);

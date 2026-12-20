@@ -237,9 +237,9 @@
     /* Frameless cinema subtitle overlay */
     .ai-card-box {
       opacity: 0;
-      transform: translate(-50%, 14px) scale(0.985);
+      transform: translate(-50%, 24px) scale(0.975);
       pointer-events: none;
-      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform, opacity;
       background: radial-gradient(ellipse at center, rgba(2, 6, 18, 0.78) 0%, rgba(2, 6, 18, 0.42) 60%, rgba(2, 6, 18, 0) 100%);
     }
@@ -558,8 +558,8 @@
       <div id="siri-wave" class="siri-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <span id="ai-status" class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-emerald-300/90"></span>
       <span id="ai-heard" class="font-mono-num text-[11px] tracking-wide text-sky-300/80 truncate max-w-[300px]"></span>
-      <button id="btn-close-ai" type="button" aria-label="Dismiss subtitle" class="text-slate-400/70 hover:text-white transition p-0.5">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <button id="btn-close-ai" type="button" aria-label="Dismiss subtitle" title="Close & stop" class="relative z-40 ml-1 inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <p id="ai-answer" class="font-display text-[15px] sm:text-[17px] font-medium leading-relaxed tracking-tight text-white spatial-text select-text min-h-[1.5em]"></p>
@@ -1731,19 +1731,37 @@
         document.getElementById('mic-label').textContent = active ? 'Listening...' : 'Speak';
       }
 
-      function stopSpeechHard() {
+      let activeAskId = 0;
+      let speakFallbackTimer = null;
+
+      function stopSpeechHard(cancelInFlight = false) {
+        if (cancelInFlight) activeAskId++;
         clearTimeout(speechSubmitTimer);
         clearTimeout(speakStartTimer);
+        clearTimeout(speakFallbackTimer);
+        clearInterval(typewriterTimer);
         pendingTranscript = '';
         state.isSpeaking = false;
-        state.micCooldownUntil = Date.now() + 900;
+        state.micCooldownUntil = Date.now() + (cancelInFlight ? 1800 : 1100);
         window.__aetherUtt = null;
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
         setStopBtnVisible(false);
+        setAIStatus('', false);
         const wEl = document.getElementById('siri-wave');
         if (wEl) wEl.classList.remove('active');
+      }
+
+      function dismissAICardHard() {
+        stopSpeechHard(true);
+        aiCardHovered = false;
+        hideAICardSmooth();
+        const inp = document.getElementById('ai-input');
+        if (inp) inp.value = '';
+        if (recognition && state.liveMicOn) {
+          try { recognition.abort(); } catch (_) {}
+        }
       }
 
       function speakNatural(text, lang) {
@@ -1800,21 +1818,29 @@
             if (window.__aetherUtt !== utt) return;
             window.__aetherUtt = null;
             clearInterval(typewriterTimer);
+            clearTimeout(speakFallbackTimer);
             state.isSpeaking = false;
+            aiCardHovered = false;
             setStopBtnVisible(false);
             setAIStatus('', false);
             renderSyncedCaptionRatio(1.0);
-            scheduleAIAutoHide(1400);
-            state.micCooldownUntil = Date.now() + 550;
+            scheduleAIAutoHide(1500);
+            state.micCooldownUntil = Date.now() + 750;
             if (!IS_LOCAL_FILE && state.liveMicOn) {
               setTimeout(() => {
                 if (state.liveMicOn && !state.isSpeaking) startMicEngine();
-              }, 650);
+              }, 800);
             }
           };
 
           utt.onend = finish;
           utt.onerror = finish;
+
+          // Safety fallback in case Chrome drops utt.onend (prevents stuck subtitle card)
+          clearTimeout(speakFallbackTimer);
+          speakFallbackTimer = setTimeout(() => {
+            if (window.__aetherUtt === utt) finish();
+          }, Math.round(estMs + 2600));
 
           try {
             window.speechSynthesis.speak(utt);
@@ -1822,7 +1848,7 @@
             if (!IS_LOCAL_FILE && state.liveMicOn) {
               setTimeout(() => {
                 if (state.liveMicOn && state.isSpeaking) startMicEngine(true);
-              }, 320);
+              }, 350);
             }
           } catch (_) {
             finish();
@@ -2090,7 +2116,11 @@
           placeBlock = `STRICT RULE: The user did NOT ask about weather or ${state.city}. Do NOT mention ${state.city}, its temperature, or its AQI unless they asked for it.`;
         }
 
-        const prompt = `You are AETHER, a warm, smart real-time 3D Earth, Climate & Space Explorer voice partner for a Class ${state.gradeLevel} student. Never call the user Master or Sir. Answer ANY question the user asks (about any place on Earth, space, science, climate, planets, or general knowledge) directly and accurately in 2 crisp spoken sentences (max 42 words), zero markdown or asterisks. ${placeBlock} Live Space Telemetry (use ONLY if relevant to the question): Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Auto-detect the user's spoken language: if Hindi or Hinglish, reply in natural conversational Hinglish/Hindi; if English, reply in crisp natural English.\n\nUser: ${queryText}`;
+        const langRule = lang === 'hi'
+          ? 'MANDATORY LANGUAGE RULE: The user spoke in Hindi/Hinglish. Reply ONLY in natural conversational Hinglish written in Latin/Roman letters (example: "2030 mein Delhi ka average temperature lagbhag 26 degree Celsius tak pahunch sakta hai."). Do NOT reply in pure English and NEVER write any Devanagari script characters.'
+          : 'MANDATORY LANGUAGE RULE: The user spoke in English. Reply ONLY in crisp, natural English. Do NOT use Hindi, Hinglish, or Devanagari script.';
+
+        const prompt = `You are AETHER, a warm, smart real-time 3D Earth, Climate & Space Explorer voice partner for a Class ${state.gradeLevel} student. Never call the user Master or Sir. Answer ANY question the user asks (about any place on Earth, space, science, climate, planets, or general knowledge) directly and accurately in 2 crisp spoken sentences (max 42 words), zero markdown or asterisks. ${placeBlock} Live Space Telemetry (use ONLY if relevant to the question): Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. ${langRule}\n\nUser: ${queryText}`;
         try {
           const ctrl = new AbortController();
           const tmr = setTimeout(() => ctrl.abort(), 7000);
@@ -2116,10 +2146,10 @@
 
         // 0. Instant Hard Stop
         if (/^(stop|ruko|chup|bas|shut up|quiet|band karo|ruk ja|silence)$/i.test(q)) {
-          stopSpeechHard();
-          showAIResponse(q, 'Stopped. Ready whenever you are.', []);
+          dismissAICardHard();
           return;
         }
+        const myAskId = ++activeAskId;
 
         const lang = detectLang(q);
         const low = q.toLowerCase();
@@ -2342,12 +2372,15 @@
         setAIStatus('Thinking', true);
         showAIResponse(q, lang === 'hi' ? 'AETHER soch raha hai...' : 'AETHER is thinking...', [], true);
         const reqCtx = await resolveRequestedContext(q);
+        if (myAskId !== activeAskId) return;
         const gemReply = await askGeminiLive(q, lang, reqCtx);
+        if (myAskId !== activeAskId) return;
         if (gemReply) reply = gemReply;
         setAIStatus(state.voiceOn ? 'Speaking' : '', state.voiceOn);
         showAIResponse(q, reply, chips);
         const replyLang = detectLang(reply);
-        speakNatural(reply, replyLang === 'hi' ? 'hi' : lang);
+        speakNatural(reply, replyLang === 'hi' ? 'hi' : 'en');
+        if (!state.voiceOn) scheduleAIAutoHide(2600);
       }
 
       function flushPendingVoice() {
@@ -2381,7 +2414,7 @@
         rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
-        rec.lang = 'hi-IN';
+        rec.lang = 'en-IN';
 
         const CASUAL_IGNORE_RE = /^(ok|okay|ok got it|okay got it|okay i got it|ok i got it|got it|i got it|hmm|hm|uh|um|haan|han|achha|accha|theek hai|thik hai|nice|cool|fine|alright|right|yeah|yep|yup|ओके|ठीक है|अच्छा|हां|हाँ|हूं|हूँ)$/i;
         const SLEEP_RE = /(?:\b(?:stop|sleep|ruko|ruk ja|chup|band karo|shut up|standby|quiet|bas)\b|स्टॉप|रुको|रुक जा|चुप|बंद करो|शांत|बस)/i;
@@ -2409,8 +2442,7 @@
           if (!state.voiceSleeping && SLEEP_RE.test(clean)) {
             turnSubmitted = true;
             state.voiceSleeping = true;
-            stopSpeechHard();
-            hideAICardSmooth();
+            dismissAICardHard();
             document.getElementById('ai-input').value = '';
             const micBtn = document.getElementById('btn-mic');
             if (micBtn) micBtn.style.opacity = '0.45';
@@ -2709,8 +2741,11 @@
           startMicEngine();
         }
       });
-      document.getElementById('btn-stop-voice').addEventListener('click', stopSpeechHard);
-      document.getElementById('btn-close-ai').addEventListener('click', () => { stopSpeechHard(); hideAICardSmooth(); });
+      document.getElementById('btn-stop-voice').addEventListener('click', () => stopSpeechHard(true));
+      document.getElementById('btn-close-ai').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        dismissAICardHard();
+      });
       document.getElementById('btn-voice-toggle').addEventListener('click', () => {
         state.voiceOn = !state.voiceOn;
         document.getElementById('icon-vol-on').classList.toggle('hidden', !state.voiceOn);

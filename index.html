@@ -1987,61 +1987,110 @@
         }
       }
 
-      async function resolveRequestedCity(queryText) {
-        const q = (queryText || '').trim();
-        if (!q) return null;
-        // 1. Check Devanagari & English city alias map first (instant, zero false positives)
-        const alias = CITY_ALIASES.find(a => a.re.test(q));
-        if (alias) {
-          if (alias.preset && CITIES[alias.city]) {
-            state.city = alias.city;
-            syncHUD();
-            rebuildMarkers();
-            flyToLatLon(CITIES[alias.city].lat, CITIES[alias.city].lon, 6.4);
-            try { await fetchCityLive(alias.city); } catch (_) {}
-            return { name: alias.city, temp: CITIES[alias.city].temp, aqi: CITIES[alias.city].aqi, country: 'India' };
-          }
-          const live = await lookupAnyCityWeather(alias.city);
-          if (live) {
-            CITIES[live.name] = {
-              lat: live.lat, lon: live.lon, baseTemp: live.temp, trendPerDecade: 0.30,
-              temp: live.temp, aqi: live.aqi, loading: false
-            };
-            state.city = live.name;
-            syncHUD();
-            rebuildMarkers();
-            flyToLatLon(live.lat, live.lon, 6.2);
-            return live;
-          }
+      const AETHER_AI_PROXY = 'https://aether-ai.kartix-edge.workers.dev';
+
+      async function extractIntentViaGemini(queryText) {
+        const prompt = `Extract structured intent from the user query (may be Hindi, Hinglish, English, or noisy voice transcript). Return ONLY raw JSON with no markdown: {"place": "<clean English city, town, district, state, or country name if user mentions a real place on Earth, else null>", "target": "<one of solar|sun|earth|moon|mars|jupiter|saturn|mercury|venus|uranus|neptune|iss if user asks about or wants to view a space object/station/planet, else null>", "wantsWeather": true or false}. Note: Hindi "स्पेस स्टेशन" or "इस/इस्स" in space context means target="iss".\nQuery: ${queryText}`;
+        try {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 4500);
+          const res = await fetch(AETHER_AI_PROXY, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl.signal,
+            body: JSON.stringify({ prompt })
+          });
+          clearTimeout(tmr);
+          if (!res.ok) return null;
+          const data = await res.json();
+          const raw = (data && data.reply) ? String(data.reply) : '';
+          const m = raw.match(/\{[\s\S]*\}/);
+          if (!m) return null;
+          return JSON.parse(m[0]);
+        } catch (_) {
+          return null;
         }
-        // 2. If weather/temp/AQI/climate/fly intent with any other world city, geocode dynamically
-        const hasGeoIntent = /(weather|temp|temperature|aqi|air|climate|mausam|hot|cold|pollution|forecast|2050|मौसम|टेंपरेचर|टेम्परेचर|तापमान|प्रदूषण|एक्यूआई|गर्मी|ठंड|हवा)/i.test(q);
-        const isSpaceQ = /(solar system|planet|mars|jupiter|saturn|venus|mercury|uranus|neptune|moon|sun|iss|asteroid|quake|earthquake|black hole|isro|aditya|सूरज|चांद|मंगल|शनि|भूकंप)/i.test(q);
-        if (hasGeoIntent && !isSpaceQ) {
-          const live = await lookupAnyCityWeather(q);
-          if (live) {
-            CITIES[live.name] = {
-              lat: live.lat, lon: live.lon, baseTemp: live.temp, trendPerDecade: 0.30,
-              temp: live.temp, aqi: live.aqi, loading: false
-            };
-            state.city = live.name;
-            syncHUD();
-            rebuildMarkers();
-            flyToLatLon(live.lat, live.lon, 6.2);
-            return live;
-          }
-        }
-        return null;
       }
 
-      const AETHER_AI_PROXY = 'https://aether-ai.kartix-edge.workers.dev';
-      async function askGeminiLive(queryText, lang) {
+      async function resolveRequestedContext(queryText) {
+        const q = (queryText || '').trim();
+        if (!q) return { placeName: null, livePlace: null, placeMissing: false, target: null, wantsWeather: false };
+
+        // Step 1: Fast Gemini universal intent extractor (handles ANY city/district/village/planet in Hindi, Hinglish, or English)
+        const intent = await extractIntentViaGemini(q) || {};
+        let target = intent.target || null;
+        const validTargets = ['solar', 'sun', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'mercury', 'venus', 'uranus', 'neptune', 'iss'];
+        if (target && !validTargets.includes(target)) target = null;
+
+        // Also catch common Hindi space terms even if extractor timed out
+        if (!target) {
+          if (/(स्पेस स्टेशन|अंतरिक्ष स्टेशन|space station|\biss\b)/i.test(q)) target = 'iss';
+          else if (/(सौरमंडल|सोलर सिस्टम|solar system)/i.test(q)) target = 'solar';
+          else if (/(मंगल|\bmars\b)/i.test(q)) target = 'mars';
+          else if (/(शनि|\bsaturn\b)/i.test(q)) target = 'saturn';
+          else if (/(बृहस्पति|\bjupiter\b)/i.test(q)) target = 'jupiter';
+          else if (/(चांद|चंद्रमा|\bmoon\b)/i.test(q)) target = 'moon';
+          else if (/(सूरज|सूर्य|\bsun\b)/i.test(q)) target = 'sun';
+        }
+        if (target) setCameraTarget(target);
+
+        let placeName = (intent.place && typeof intent.place === 'string' && intent.place.toLowerCase() !== 'null') ? intent.place.trim() : null;
+        const wantsWeather = Boolean(intent.wantsWeather) || /(weather|temp|temperature|aqi|air|climate|mausam|hot|cold|pollution|forecast|2050|मौसम|टेंपरेचर|टेम्परेचर|तापमान|प्रदूषण|एक्यूआई|गर्मी|ठंड|हवा)/i.test(q);
+
+        // Fallback to local alias map if Gemini extractor didn't run/return
+        if (!placeName) {
+          const alias = CITY_ALIASES.find(a => a.re.test(q));
+          if (alias) placeName = alias.city;
+        }
+
+        if (placeName) {
+          // Check if it matches one of the 6 preset cities
+          const presetKey = Object.keys(CITIES).find(k => k.toLowerCase() === placeName.toLowerCase() || (k === 'New Delhi' && /^delhi$/i.test(placeName)));
+          if (presetKey && CITIES[presetKey]) {
+            state.city = presetKey;
+            syncHUD();
+            rebuildMarkers();
+            flyToLatLon(CITIES[presetKey].lat, CITIES[presetKey].lon, 6.4);
+            try { await fetchCityLive(presetKey); } catch (_) {}
+            return { placeName: presetKey, livePlace: { name: presetKey, temp: CITIES[presetKey].temp, aqi: CITIES[presetKey].aqi }, placeMissing: false, target, wantsWeather };
+          }
+          // Otherwise geocode ANY place on Earth (town, district, city, state, country) via Open-Meteo
+          const live = await lookupAnyCityWeather(placeName);
+          if (live) {
+            CITIES[live.name] = {
+              lat: live.lat, lon: live.lon, baseTemp: live.temp, trendPerDecade: 0.30,
+              temp: live.temp, aqi: live.aqi, loading: false
+            };
+            state.city = live.name;
+            syncHUD();
+            rebuildMarkers();
+            flyToLatLon(live.lat, live.lon, 6.2);
+            return { placeName: live.name, livePlace: live, placeMissing: false, target, wantsWeather };
+          }
+          return { placeName, livePlace: null, placeMissing: true, target, wantsWeather };
+        }
+        return { placeName: null, livePlace: null, placeMissing: false, target, wantsWeather };
+      }
+
+      async function askGeminiLive(queryText, lang, ctx = {}) {
         const c = CITIES[state.city] || { temp: 20, aqi: 90 };
         const t50Mod = getYearTemp(state.city, 2050, 'SSP2-4.5');
         const t50High = getYearTemp(state.city, 2050, 'SSP5-8.5');
         const topQ = state.quakes && state.quakes[0] ? `M${Number(state.quakes[0].mag).toFixed(1)} ${state.quakes[0].place}` : 'syncing';
         const topN = state.neos && state.neos[0] ? `${state.neos[0].des} at ${state.neos[0].distLd} LD (${state.neos[0].vel} km/s)` : 'syncing';
-        const prompt = `You are AETHER, a warm, sharp real-time 3D Climate & Space Data Explorer voice partner for a Class ${state.gradeLevel} student. Never call the user Master or Sir. Active live telemetry (already switched to the user's requested city if they named one): City=${state.city} (Live Temp=${c.temp.toFixed(1)}°C, Live US AQI=${Math.round(c.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C), Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Answer directly in 2 crisp spoken sentences (max 40 words), zero markdown or asterisks. Auto-detect the user's actual spoken language: if they spoke Hindi or Hinglish, reply in natural conversational Hinglish/Hindi; if they spoke English (even if speech-to-text transcribed English words in Devanagari), reply in crisp natural English.\n\nUser: ${queryText}`;
+
+        let placeBlock = '';
+        if (ctx.livePlace) {
+          placeBlock = `Requested Place Live Telemetry: ${ctx.livePlace.name}${ctx.livePlace.country ? ', ' + ctx.livePlace.country : ''} (Live Temp=${ctx.livePlace.temp.toFixed(1)}°C, Live US AQI=${Math.round(ctx.livePlace.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C).`;
+        } else if (ctx.placeMissing && ctx.placeName) {
+          placeBlock = `IMPORTANT: Live weather sensor data for "${ctx.placeName}" could not be fetched right now. Answer the user's question honestly about ${ctx.placeName} and NEVER substitute or guess another city's temperature.`;
+        } else if (ctx.wantsWeather) {
+          placeBlock = `Selected City Live Telemetry: ${state.city} (Live Temp=${c.temp.toFixed(1)}°C, Live US AQI=${Math.round(c.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C).`;
+        } else {
+          placeBlock = `STRICT RULE: The user did NOT ask about weather or ${state.city}. Do NOT mention ${state.city}, its temperature, or its AQI unless they asked for it.`;
+        }
+
+        const prompt = `You are AETHER, a warm, smart real-time 3D Earth, Climate & Space Explorer voice partner for a Class ${state.gradeLevel} student. Never call the user Master or Sir. Answer ANY question the user asks (about any place on Earth, space, science, climate, planets, or general knowledge) directly and accurately in 2 crisp spoken sentences (max 42 words), zero markdown or asterisks. ${placeBlock} Live Space Telemetry (use ONLY if relevant to the question): Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Auto-detect the user's spoken language: if Hindi or Hinglish, reply in natural conversational Hinglish/Hindi; if English, reply in crisp natural English.\n\nUser: ${queryText}`;
         try {
           const ctrl = new AbortController();
           const tmr = setTimeout(() => ctrl.abort(), 7000);
@@ -2292,8 +2341,8 @@
 
         setAIStatus('Thinking', true);
         showAIResponse(q, lang === 'hi' ? 'AETHER soch raha hai...' : 'AETHER is thinking...', [], true);
-        await resolveRequestedCity(q);
-        const gemReply = await askGeminiLive(q, lang);
+        const reqCtx = await resolveRequestedContext(q);
+        const gemReply = await askGeminiLive(q, lang, reqCtx);
         if (gemReply) reply = gemReply;
         setAIStatus(state.voiceOn ? 'Speaking' : '', state.voiceOn);
         showAIResponse(q, reply, chips);

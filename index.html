@@ -313,29 +313,90 @@
     }
     .jarvis-orb {
       position: relative;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: none;
-      color: #e2e8f0;
+      overflow: visible;
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.26) 0%, rgba(16, 185, 129, 0.08) 100%);
+      border: 1.5px solid rgba(52, 211, 153, 0.74);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.46), 0 0 22px rgba(52, 211, 153, 0.22), inset 0 0 9px rgba(52, 211, 153, 0.24);
+      color: #6ee7b7;
+      animation: micIdleGlow 2.4s ease-in-out infinite;
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease;
     }
     .jarvis-orb:hover {
-      transform: scale(1.06);
-      background: rgba(56, 189, 248, 0.18);
-      border-color: rgba(125, 211, 252, 0.45);
-      color: #ffffff;
+      transform: scale(1.07);
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.38) 0%, rgba(16, 185, 129, 0.14) 100%);
+      border-color: rgba(110, 231, 183, 0.95);
+      color: #d1fae5;
     }
     .jarvis-orb:active { transform: scale(0.95); }
     .mic-orb-live {
-      background: rgba(16, 185, 129, 0.16) !important;
-      border: 1px solid rgba(52, 211, 153, 0.65) !important;
-      color: #6ee7b7 !important;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16) !important;
-      animation: orbPulse 1.8s ease-in-out infinite;
+      position: relative;
+      overflow: visible;
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.42) 0%, rgba(16, 185, 129, 0.16) 100%) !important;
+      border: 1.5px solid rgba(110, 231, 183, 0.98) !important;
+      color: #d1fae5 !important;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.72), 0 0 30px rgba(52, 211, 153, 0.38), inset 0 0 12px rgba(110, 231, 183, 0.42) !important;
+      animation: orbPulse 1.5s ease-in-out infinite !important;
+    }
+    .mic-orb-live::before,
+    .mic-orb-live::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(52, 211, 153, 0.88);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.58);
+      pointer-events: none;
+      animation: micRingPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .mic-orb-live::before {
+      animation-delay: 0.8s;
+    }
+    @keyframes micIdleGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.4), 0 0 18px rgba(52, 211, 153, 0.18), inset 0 0 8px rgba(52, 211, 153, 0.22); }
+      50% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.68), 0 0 28px rgba(16, 185, 129, 0.32), inset 0 0 11px rgba(110, 231, 183, 0.36); }
     }
     @keyframes orbPulse {
-      0%, 100% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18); }
-      50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.06); }
+      0%, 100% { box-shadow: 0 0 14px rgba(16, 185, 129, 0.65), 0 0 26px rgba(52, 211, 153, 0.32), inset 0 0 10px rgba(52, 211, 153, 0.34); }
+      50% { box-shadow: 0 0 22px rgba(52, 211, 153, 0.92), 0 0 38px rgba(16, 185, 129, 0.48), inset 0 0 14px rgba(167, 243, 208, 0.52); }
+    }
+    @keyframes micRingPulse {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .live-dot-glow {
+      position: relative;
+      display: inline-block;
+      overflow: visible;
+      background: radial-gradient(circle at 35% 35%, #d1fae5 0%, #34d399 52%, #10b981 100%) !important;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.98), 0 0 18px rgba(16, 185, 129, 0.68);
+      animation: dotGlowBreath 1.8s ease-in-out infinite;
+    }
+    .live-dot-glow::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.55) 0%, rgba(16, 185, 129, 0) 70%);
+      pointer-events: none;
+      animation: dotGlowBreath 1.8s ease-in-out infinite;
+    }
+    .live-dot-glow::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(110, 231, 183, 0.88);
+      background: rgba(52, 211, 153, 0.35);
+      pointer-events: none;
+      animation: liveDotPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes dotGlowBreath {
+      0%, 100% { box-shadow: 0 0 8px rgba(52, 211, 153, 0.9), 0 0 16px rgba(16, 185, 129, 0.52); }
+      50% { box-shadow: 0 0 13px rgba(167, 243, 208, 1), 0 0 26px rgba(16, 185, 129, 0.88); }
+    }
+    @keyframes liveDotPing {
+      0% { transform: scale(1); opacity: 0.88; }
+      100% { transform: scale(2.85); opacity: 0; }
     }
     .dock-icon-btn {
       color: rgba(148, 163, 184, 0.85);
@@ -377,7 +438,7 @@
   <header class="fixed top-4 left-5 right-5 z-30 flex items-center justify-between gap-2 pointer-events-none flex-wrap">
     <div class="vision-pill pointer-events-auto flex items-center gap-1 rounded-full px-2 py-1.5">
       <div class="flex items-center gap-2 pl-2 pr-2">
-        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span class="h-2 w-2 rounded-full bg-emerald-400 live-dot-glow"></span>
         <span class="font-display text-xs font-extrabold tracking-[0.22em] grad-title">AETHER</span>
       </div>
       <span class="h-3.5 w-px bg-white/15"></span>
@@ -568,7 +629,7 @@
 
   <!-- MISSION TELEMETRY STRIP -->
   <div class="hud-layer pointer-events-none fixed bottom-6 left-7 z-20 hidden lg:flex items-center gap-2 font-mono-num text-[10px] tracking-wider text-slate-400/90 spatial-text">
-    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot-glow"></span>
     <span id="nasa-utc">UTC LIVE</span>
     <span>·</span>
     <span id="earth-orbit-km" class="text-sky-300/90">EARTH +0 KM</span>

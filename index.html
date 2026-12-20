@@ -554,14 +554,15 @@
 
   <!-- FRAMELESS SUBTITLE OVERLAY -->
   <div id="ai-card" class="ai-card-box fixed bottom-[82px] left-1/2 z-30 w-[min(680px,92vw)] px-6 py-3 text-center rounded-3xl">
-    <div class="inline-flex items-center justify-center gap-2.5 mb-1">
+    <div class="inline-flex items-center justify-center gap-2 mb-1.5">
       <div id="siri-wave" class="siri-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <span id="ai-heard" class="font-mono-num text-[11px] tracking-wide text-sky-300/80 truncate max-w-[340px]"></span>
+      <span id="ai-status" class="font-mono-num text-[10px] uppercase tracking-[0.16em] text-emerald-300/90"></span>
+      <span id="ai-heard" class="font-mono-num text-[11px] tracking-wide text-sky-300/80 truncate max-w-[300px]"></span>
       <button id="btn-close-ai" type="button" aria-label="Dismiss subtitle" class="text-slate-400/70 hover:text-white transition p-0.5">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <p id="ai-answer" class="font-display text-base sm:text-[17px] font-medium leading-snug tracking-tight text-white spatial-text select-text min-h-[1.5em]"></p>
+    <p id="ai-answer" class="font-display text-[15px] sm:text-[17px] font-medium leading-relaxed tracking-tight text-white spatial-text select-text min-h-[1.5em]"></p>
     <div id="ai-chips" class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5"></div>
   </div>
 
@@ -596,6 +597,10 @@
         placeholder="Ask AETHER — city, 2050 climate, or planet..."
         class="w-full bg-transparent py-1 text-[13.5px] font-medium tracking-tight text-white placeholder-slate-400/75 outline-none"
       />
+
+      <button id="btn-ai-key" type="button" title="Optional: Connect your own Gemini API key (saved locally only)" class="dock-icon-btn h-7 w-7 shrink-0 flex items-center justify-center">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.2L20.5 11l-6.3 1.8L12 19l-2.2-6.2L3.5 11l6.3-1.8L12 3z"/></svg>
+      </button>
 
       <button id="btn-voice-toggle" type="button" title="Toggle voice output" class="dock-icon-btn h-7 w-7 shrink-0 flex items-center justify-center">
         <svg id="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -761,6 +766,31 @@
       <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
         <span>Click any event to fly directly to it · Click outside or Esc to close</span>
         <span class="text-amber-300 font-mono-num">Live Telemetry</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONAL GEMINI AI KEY MODAL (LOCAL BROWSER ONLY) -->
+  <div id="modal-ai-key" class="modal-backdrop" data-backdrop>
+    <div class="vision-sheet p-5 sm:p-6" style="max-width:460px; max-height:360px;">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between pb-3 hairline-b">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.18em] text-sky-400 font-semibold">Optional · Local Browser Only</div>
+          <h2 class="font-display text-lg font-bold text-white mt-0.5">Gemini Live AI Mode</h2>
+        </div>
+        <button type="button" data-close-modal class="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center text-xs">✕</button>
+      </div>
+      <div class="mt-4 space-y-3 text-xs text-slate-300">
+        <p class="leading-relaxed">Paste your free Gemini API key to upgrade AETHER voice &amp; chat with <strong class="text-white">gemini-2.5-flash</strong> grounded in all 9 live NASA/ERA5 telemetry feeds. Stored only in your browser (<code class="text-sky-300">localStorage</code>) — never uploaded. Leave empty to use the built-in zero-key engine.</p>
+        <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIzaSy..." class="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400/60" />
+        <div class="flex items-center justify-between pt-1">
+          <span id="gemini-key-status" class="text-[11px] text-slate-400">Built-in zero-key engine active</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-clear-gemini-key" type="button" class="rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition">Clear</button>
+            <button id="btn-save-gemini-key" type="button" class="rounded-full bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 px-3.5 py-1.5 text-[11px] font-semibold text-sky-100 transition">Save Key</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1773,8 +1803,7 @@
           utt.pitch = 1.0;
 
           let gotBoundary = false;
-          const waveEl = document.getElementById('siri-wave');
-          if (waveEl) waveEl.classList.add('active');
+          setAIStatus('Speaking', true);
 
           utt.onboundary = (ev) => {
             if (ev.name && ev.name !== 'word') return;
@@ -1800,14 +1829,14 @@
             clearInterval(typewriterTimer);
             state.isSpeaking = false;
             setStopBtnVisible(false);
-            if (waveEl) waveEl.classList.remove('active');
+            setAIStatus('', false);
             renderSyncedCaptionRatio(1.0);
-            scheduleAIAutoHide(650);
-            state.micCooldownUntil = Date.now() + 1100;
+            scheduleAIAutoHide(1400);
+            state.micCooldownUntil = Date.now() + 550;
             if (!IS_LOCAL_FILE && state.liveMicOn) {
               setTimeout(() => {
                 if (state.liveMicOn && !state.isSpeaking) startMicEngine();
-              }, 1150);
+              }, 650);
             }
           };
 
@@ -1847,17 +1876,19 @@
       }
 
       let captionWords = [];
-      const CAPTION_WINDOW = 9; // Show 9 words at a time like cinema / Apple TV+ subtitles!
+      function setAIStatus(label, waveOn = false) {
+        const stEl = document.getElementById('ai-status');
+        if (stEl) stEl.textContent = label || '';
+        const wEl = document.getElementById('siri-wave');
+        if (wEl) wEl.classList.toggle('active', Boolean(waveOn));
+      }
 
       function renderSyncedCaptionRatio(ratio) {
         const ansEl = document.getElementById('ai-answer');
         if (!captionWords.length) return;
         const activeIdx = Math.min(captionWords.length - 1, Math.floor(ratio * captionWords.length));
-        const chunkIdx = Math.floor(activeIdx / CAPTION_WINDOW);
-        const start = chunkIdx * CAPTION_WINDOW;
-        const end = Math.min(captionWords.length, start + CAPTION_WINDOW);
         const html = [];
-        for (let i = start; i < end; i++) {
+        for (let i = 0; i < captionWords.length; i++) {
           const cls = i === activeIdx ? 'sub-word active' : (i < activeIdx ? 'sub-word' : 'sub-word upcoming');
           const safe = captionWords[i].replace(/</g, '&lt;').replace(/>/g, '&gt;');
           html.push(`<span class="${cls}">${safe}</span>`);
@@ -1923,6 +1954,47 @@
             temp: wd.current.temperature_2m,
             hum: wd.current.relative_humidity_2m
           };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function getSavedGeminiKey() {
+        try { return (localStorage.getItem('aether_gemini_key') || '').trim(); } catch (_) { return ''; }
+      }
+      function syncGeminiKeyUI() {
+        const hasKey = Boolean(getSavedGeminiKey());
+        const btn = document.getElementById('btn-ai-key');
+        const st = document.getElementById('gemini-key-status');
+        if (btn) btn.classList.toggle('text-sky-300', hasKey);
+        if (st) st.textContent = hasKey ? 'Gemini 2.5 Flash active (stored locally)' : 'Built-in zero-key engine active';
+      }
+      async function askGeminiLive(queryText, lang) {
+        const key = getSavedGeminiKey();
+        if (!key) return null;
+        const c = CITIES[state.city] || { temp: 20, aqi: 90 };
+        const t50Mod = getYearTemp(state.city, 2050, 'SSP2-4.5');
+        const t50High = getYearTemp(state.city, 2050, 'SSP5-8.5');
+        const topQ = state.quakes && state.quakes[0] ? `M${Number(state.quakes[0].mag).toFixed(1)} ${state.quakes[0].place}` : 'syncing';
+        const topN = state.neos && state.neos[0] ? `${state.neos[0].des} at ${state.neos[0].distLd} LD (${state.neos[0].vel} km/s)` : 'syncing';
+        const sysPrompt = `You are AETHER, a live 3D Climate & Space Data Explorer for school students (current grade level: Class ${state.grade}). Live telemetry right now: City=${state.city} (${c.temp.toFixed(1)}°C, US AQI ${Math.round(c.aqi)}, 2050 SSP2-4.5=${t50Mod}°C, 2050 SSP5-8.5=${t50High}°C), Global CO2=${state.co2} ppm, ISS=${Math.round(state.iss.vel)} km/h at ${state.iss.alt.toFixed(1)} km altitude, NOAA Solar Kp=${state.kp.toFixed(1)}, Strongest 24h Quake=${topQ}, Next Asteroid=${topN}. Reply in 2 short, clear spoken sentences (max 42 words), zero markdown or asterisks, matching the user's language (${lang === 'hi' ? 'natural Hinglish/Hindi' : 'English'}).`;
+        try {
+          const ctrl = new AbortController();
+          const tmr = setTimeout(() => ctrl.abort(), 7000);
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${sysPrompt}\n\nUser: ${queryText}` }] }],
+              generationConfig: { temperature: 0.4, maxOutputTokens: 120 }
+            })
+          });
+          clearTimeout(tmr);
+          if (!res.ok) return null;
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          return txt.replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim() || null;
         } catch (_) {
           return null;
         }
@@ -2157,6 +2229,13 @@
           }
         }
 
+        if (getSavedGeminiKey()) {
+          setAIStatus('Thinking', true);
+          showAIResponse(q, lang === 'hi' ? 'AETHER soch raha hai...' : 'AETHER is thinking...', [], true);
+          const gemReply = await askGeminiLive(q, lang);
+          if (gemReply) reply = gemReply;
+        }
+        setAIStatus(state.voiceOn ? 'Speaking' : '', state.voiceOn);
         showAIResponse(q, reply, chips);
         speakNatural(reply, lang);
       }
@@ -2182,89 +2261,111 @@
           setMicUI(false);
           return;
         }
-        // If AETHER is currently speaking and user taps Speak, stop speech first!
         if (state.isSpeaking) stopSpeechHard();
-        if (recognition) { try { recognition.abort(); } catch (_) {} }
+        if (recognition) { try { recognition.onend = null; recognition.onerror = null; recognition.abort(); } catch (_) {} }
 
         pendingTranscript = '';
-        sessionFinalizedLen = 0;
-        recognition = new SR();
-        recognition.continuous = !IS_LOCAL_FILE;
-        recognition.interimResults = true;
-        recognition.lang = 'en-IN';
+        let turnSubmitted = false;
+        const rec = new SR();
+        recognition = rec;
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.lang = 'en-IN';
 
-        recognition.onresult = e => {
-          if (state.isSpeaking || Date.now() < state.micCooldownUntil) return;
-
-          // Build FULL session transcript from index 0 so first words are NEVER dropped!
-          let fullSession = '';
-          let latestIsFinal = false;
-          for (let i = 0; i < e.results.length; i++) {
-            fullSession += e.results[i][0].transcript + ' ';
-            if (i === e.results.length - 1) latestIsFinal = Boolean(e.results[i].isFinal);
-          }
-
-          const currentTurn = fullSession.slice(sessionFinalizedLen).trim();
-          if (!currentTurn) return;
-
-          // Instant 0ms stop command
-          if (/\b(stop|ruko|chup|bas|shut up)\b/i.test(currentTurn)) {
-            sessionFinalizedLen = fullSession.length;
-            stopSpeechHard();
-            return;
-          }
-
-          pendingTranscript = currentTurn;
-          document.getElementById('ai-input').value = currentTurn;
-
-          clearTimeout(speechSubmitTimer);
-          const waitMs = latestIsFinal ? 380 : 1150;
-          speechSubmitTimer = setTimeout(() => {
-            sessionFinalizedLen = fullSession.length;
-            flushPendingVoice();
-          }, waitMs);
-        };
-
-        recognition.onerror = ev => {
-          clearTimeout(speechSubmitTimer);
-          const err = ev.error || '';
-          if (err === 'not-allowed' || err === 'service-not-allowed') {
-            setMicUI(false);
-            showAIResponse('', 'Mic permission blocked. Click Allow once (or deploy to HTTPS/Vercel for hands-free mode), or type below.', []);
-          } else if (err === 'audio-capture') {
-            setMicUI(false);
-            showAIResponse('', 'No microphone detected. Check your mic or type your question below.', []);
-          } else if (err === 'no-speech' || err === 'network' || err === 'aborted') {
-            if (IS_LOCAL_FILE) {
-              setMicUI(false);
-              if (err === 'network' || err === 'aborted') {
-                showAIResponse('', 'Chrome blocks live mic on local file:// pages — type your question below, or open AETHER on HTTPS (Vercel / GitHub Pages) or localhost for hands-free voice!', ['India mein temperature kya hai?', '2050 mein kya hoga?', 'Show Solar System']);
-              }
+        rec.onstart = () => {
+          setMicUI(true);
+          if (!state.isSpeaking) {
+            setAIStatus('Listening', true);
+            aiCardEl.classList.add('visible');
+            if (!document.getElementById('ai-answer').textContent.trim()) {
+              document.getElementById('ai-answer').textContent = 'Listening... ask about any city, 2050 climate, or planet.';
             }
           }
         };
 
-        recognition.onend = () => {
-          // If user finished speaking and onend fired before timer, flush cleanly!
-          if (pendingTranscript.trim().length >= 2) {
+        rec.onresult = e => {
+          if (turnSubmitted || state.isSpeaking || Date.now() < state.micCooldownUntil) return;
+          let transcript = '';
+          let isFinal = false;
+          for (let i = 0; i < e.results.length; i++) {
+            transcript += e.results[i][0].transcript + ' ';
+            if (e.results[i].isFinal) isFinal = true;
+          }
+          const clean = transcript.trim();
+          if (!clean) return;
+
+          if (/\b(stop|ruko|chup|bas|shut up)\b/i.test(clean)) {
+            turnSubmitted = true;
+            stopSpeechHard();
+            return;
+          }
+
+          pendingTranscript = clean;
+          document.getElementById('ai-input').value = clean;
+          setAIStatus('Listening', true);
+          document.getElementById('ai-heard').textContent = '';
+          document.getElementById('ai-answer').textContent = clean;
+          aiCardEl.classList.add('visible');
+
+          clearTimeout(speechSubmitTimer);
+          if (isFinal) {
+            turnSubmitted = true;
+            try { rec.stop(); } catch (_) {}
             flushPendingVoice();
+          } else {
+            speechSubmitTimer = setTimeout(() => {
+              if (!turnSubmitted && pendingTranscript.trim().length >= 2) {
+                turnSubmitted = true;
+                try { rec.stop(); } catch (_) {}
+                flushPendingVoice();
+              }
+            }, 1800);
+          }
+        };
+
+        rec.onerror = ev => {
+          clearTimeout(speechSubmitTimer);
+          const err = ev.error || '';
+          if (err === 'not-allowed' || err === 'service-not-allowed') {
+            setMicUI(false);
+            setAIStatus('', false);
+            showAIResponse('', 'Mic permission blocked. Click Allow once in Chrome, or type below.', []);
+          } else if (err === 'audio-capture') {
+            setMicUI(false);
+            setAIStatus('', false);
+            showAIResponse('', 'No microphone detected. Check your Windows mic settings or type below.', []);
+          } else if (err === 'network' || err === 'aborted') {
+            if (IS_LOCAL_FILE) {
+              setMicUI(false);
+              setAIStatus('', false);
+              showAIResponse('', 'Chrome blocks live mic on local file:// pages — open your GitHub Pages HTTPS link for hands-free voice!', []);
+            }
+          }
+        };
+
+        rec.onend = () => {
+          clearTimeout(speechSubmitTimer);
+          if (!turnSubmitted && pendingTranscript.trim().length >= 2) {
+            turnSubmitted = true;
+            flushPendingVoice();
+            return;
           }
           if (IS_LOCAL_FILE) {
             setMicUI(false);
+            setAIStatus('', false);
             return;
           }
-          if (state.liveMicOn && !state.isSpeaking) {
+          if (state.liveMicOn && !state.isSpeaking && !turnSubmitted) {
             setTimeout(() => {
-              if (state.liveMicOn && !state.isSpeaking) {
-                sessionFinalizedLen = 0;
-                try { recognition.start(); } catch (_) { setMicUI(false); }
-              }
-            }, 450);
+              if (state.liveMicOn && !state.isSpeaking) startMicEngine();
+            }, 350);
           }
         };
 
         try {
-          recognition.start();
+          rec.start();
+          setMicUI(true);
         } catch (_) {
           setMicUI(false);
         }
@@ -2279,6 +2380,7 @@
         document.getElementById('modal-climate').classList.toggle('open', name === 'climate');
         document.getElementById('modal-space').classList.toggle('open', name === 'space');
         document.getElementById('modal-proof').classList.toggle('open', name === 'proof');
+        document.getElementById('modal-ai-key').classList.toggle('open', name === 'ai-key');
         document.getElementById('tab-explore').classList.toggle('active', !name);
         document.getElementById('tab-climate').classList.toggle('active', name === 'climate');
         document.getElementById('tab-space').classList.toggle('active', name === 'space');
@@ -2458,6 +2560,28 @@
       });
       document.getElementById('btn-stop-voice').addEventListener('click', stopSpeechHard);
       document.getElementById('btn-close-ai').addEventListener('click', () => { stopSpeechHard(); hideAICardSmooth(); });
+      document.getElementById('btn-ai-key').addEventListener('click', () => {
+        const inp = document.getElementById('gemini-key-input');
+        if (inp) inp.value = getSavedGeminiKey();
+        syncGeminiKeyUI();
+        openModal('ai-key');
+      });
+      document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+        const val = (document.getElementById('gemini-key-input').value || '').trim();
+        try {
+          if (val) localStorage.setItem('aether_gemini_key', val);
+          else localStorage.removeItem('aether_gemini_key');
+        } catch (_) {}
+        syncGeminiKeyUI();
+        openModal(null);
+      });
+      document.getElementById('btn-clear-gemini-key').addEventListener('click', () => {
+        try { localStorage.removeItem('aether_gemini_key'); } catch (_) {}
+        const inp = document.getElementById('gemini-key-input');
+        if (inp) inp.value = '';
+        syncGeminiKeyUI();
+      });
+      syncGeminiKeyUI();
       document.getElementById('btn-voice-toggle').addEventListener('click', () => {
         state.voiceOn = !state.voiceOn;
         document.getElementById('icon-vol-on').classList.toggle('hidden', !state.voiceOn);

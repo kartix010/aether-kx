@@ -424,7 +424,10 @@
       #hud-left { max-width: 260px; }
     }
     @media (max-width: 640px) {
-      #hud-left { top: 68px; left: 16px; }
+      header { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px; }
+      header::-webkit-scrollbar { display: none; }
+      header > * { flex-shrink: 0; }
+      #hud-left { top: 72px; left: 16px; }
       #city-row { display: none; }
     }
   </style>
@@ -476,7 +479,13 @@
       <label id="birth-wrap" class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
         <span class="text-slate-400">Born</span>
         <select id="birth-year" class="bg-transparent text-sky-200 font-mono-num text-xs font-semibold outline-none cursor-pointer border-b border-sky-400/40 pb-0.5">
-          <option value="2009" class="bg-slate-900">2009</option>
+          <option value="2015" class="bg-slate-900">2015</option>
+          <option value="2014" class="bg-slate-900">2014</option>
+          <option value="2013" class="bg-slate-900">2013</option>
+          <option value="2012" class="bg-slate-900">2012</option>
+          <option value="2011" class="bg-slate-900">2011</option>
+          <option value="2010" class="bg-slate-900">2010</option>
+          <option value="2009" selected class="bg-slate-900">2009</option>
           <option value="2008" class="bg-slate-900">2008</option>
           <option value="2005" class="bg-slate-900">2005</option>
           <option value="2000" class="bg-slate-900">2000</option>
@@ -512,7 +521,7 @@
     <div id="earth-climate-panel">
       <div class="mt-4 pb-4 hairline-b grid grid-cols-3 gap-3">
         <div class="hairline-r pr-2">
-          <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400">Today</div>
+          <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">Live Now</div>
           <div id="metric-temp" class="font-mono-num mt-1 text-xl font-bold text-sky-100">19.5°C</div>
         </div>
         <div class="hairline-r pr-2">
@@ -520,8 +529,8 @@
           <div id="metric-aqi" class="font-mono-num mt-1 text-xl font-bold text-amber-300">94</div>
         </div>
         <div>
-          <div class="text-[10px] uppercase tracking-[0.16em] text-slate-400">2050 Shift</div>
-          <div id="metric-shift" class="font-mono-num mt-1 text-xl font-bold text-rose-400">+1.25°C</div>
+          <div id="metric-shift-lbl" class="text-[10px] uppercase tracking-[0.1em] text-slate-400 whitespace-nowrap">2050 vs 2009</div>
+          <div id="metric-shift" class="font-mono-num mt-1 text-xl font-bold text-rose-400">+1.5°C</div>
         </div>
       </div>
 
@@ -534,7 +543,7 @@
         <div id="city-search-results" class="hidden absolute left-0 right-0 top-full z-30 mt-1 rounded-xl bg-slate-950/95 border border-white/15 shadow-2xl overflow-hidden text-xs"></div>
       </div>
 
-      <div id="city-row" class="mt-2.5 pb-3.5 hairline-b flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs">
+      <div id="city-row" class="mt-2.5 pb-3.5 hairline-b grid grid-cols-3 justify-items-start gap-x-2 gap-y-1.5 text-xs">
         <button type="button" data-city="New Delhi" class="city-link active">Delhi</button>
         <button type="button" data-city="Mumbai" class="city-link">Mumbai</button>
         <button type="button" data-city="Bengaluru" class="city-link">Bengaluru</button>
@@ -547,7 +556,7 @@
         <div class="flex items-center justify-between text-xs mb-2">
           <div class="flex items-center gap-2">
             <button id="btn-play-time" type="button" class="h-6 w-6 rounded-full bg-sky-400/20 hover:bg-sky-400/35 text-sky-200 flex items-center justify-center text-[10px] transition">▶</button>
-            <span class="text-slate-300">Year <strong id="scrub-year" class="font-mono-num text-white">2025</strong></span>
+            <span class="text-slate-300">Avg <strong id="scrub-year" class="font-mono-num text-white">2025</strong></span>
           </div>
           <span id="scrub-temp" class="font-mono-num text-sm font-semibold text-emerald-300">26.34°C</span>
         </div>
@@ -586,11 +595,11 @@
       <div class="pb-3 hairline-b grid grid-cols-2 gap-3">
         <div>
           <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">Solar Kp</div>
-          <div id="noaa-kp" class="font-mono-num mt-0.5 text-lg font-bold text-emerald-300">Kp 2.3</div>
+          <div id="noaa-kp" class="font-mono-num mt-0.5 text-lg font-bold text-emerald-300 whitespace-nowrap">Kp 2.3 <span class="text-[10px] font-medium text-emerald-200/80">Quiet</span></div>
         </div>
         <div>
           <div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">Global CO₂</div>
-          <div id="mauna-co2" class="font-mono-num mt-0.5 text-lg font-bold text-amber-300">430.05</div>
+          <div id="mauna-co2" class="font-mono-num mt-0.5 text-lg font-bold text-amber-300 whitespace-nowrap">430.05 <span class="text-[11px] font-medium text-amber-200/80">ppm</span></div>
         </div>
       </div>
 
@@ -606,9 +615,9 @@
         <div id="neo-sub" class="text-[11px] text-slate-400">11.8 km/s · Safe Pass</div>
       </div>
 
-      <div class="pt-0.5 flex items-center justify-end gap-3">
-        <button id="btn-view-solar" type="button" class="text-xs font-semibold text-amber-300 hover:text-amber-200 transition">Solar System ✦</button>
-        <button id="btn-open-space" type="button" class="text-xs font-semibold text-sky-300 hover:text-white transition">Space Lab ↗</button>
+      <div class="pt-1 flex items-center justify-end gap-2">
+        <button id="btn-view-solar" type="button" class="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition">Solar System <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg></button>
+        <button id="btn-open-space" type="button" class="whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition">Space Lab ↗</button>
       </div>
     </div>
   </aside>
@@ -801,7 +810,7 @@
         <div>
           <div class="text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-2">Fly to Planets &amp; Missions</div>
           <div class="grid grid-cols-2 gap-2 text-xs">
-            <button type="button" data-fly="solar" class="interactive-row rounded-xl bg-amber-500/15 border border-amber-400/25 px-3 py-2 text-left text-amber-200 font-semibold">✦ Full Solar System</button>
+            <button type="button" data-fly="solar" class="interactive-row inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-500/15 border border-amber-400/25 px-3 py-2 text-left text-amber-200 font-semibold"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg> Full Solar System</button>
             <button type="button" data-fly="sun" class="interactive-row rounded-xl bg-orange-500/15 border border-orange-400/25 px-3 py-2 text-left text-orange-200 font-semibold">☀ The Sun</button>
             <button type="button" data-fly="mercury" class="rounded-xl bg-slate-500/15 hover:bg-slate-500/25 border border-slate-400/25 px-3 py-2 text-left text-xs font-semibold text-slate-200 transition">● Mercury</button>
               <button type="button" data-fly="venus" class="rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/25 px-3 py-2 text-left text-xs font-semibold text-amber-200 transition">● Venus</button>
@@ -1023,12 +1032,26 @@
       // 4. 3D EARTH & SOLAR SYSTEM ENGINE
       // =========================================================================
       const canvas = document.getElementById('space-canvas');
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1400);
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      let webglReady = false;
+      let scene = null, camera = null, renderer = null;
+      let atmoUniforms = { uWarmth: { value: 0.0 } };
+      let rebuildMarkers = () => {};
+      let flyToLatLon = () => {};
+      let applyEarthMode = () => {
+        document.getElementById('daynight-icon').textContent = state.isNightEarth ? '☾' : '☀';
+        document.getElementById('daynight-label').textContent = state.isNightEarth ? 'Night' : 'Day';
+      };
+      let animate = () => {};
+      let targetSph = { theta: 1.72, phi: 1.15, r: 6.85 };
+      try {
+      if (typeof THREE === 'undefined') throw new Error('Three.js unavailable');
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1400);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
       // Cap pixelRatio to 1.0 to keep GPU fragment load low on integrated graphics
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
       renderer.setSize(window.innerWidth, window.innerHeight);
+      webglReady = true;
 
       const sunLight = new THREE.DirectionalLight(0xfff6ea, 1.75);
       sunLight.position.set(18, 6, 18);
@@ -1102,7 +1125,7 @@
       loader.load(TEXTURES.clouds, tex => { cloudMat.map = tex; cloudMat.needsUpdate = true; });
       earthSystem.add(cloudMesh);
 
-      const atmoUniforms = { uWarmth: { value: 0.0 } };
+      atmoUniforms = { uWarmth: { value: 0.0 } };
       const atmoMesh = new THREE.Mesh(
         new THREE.SphereGeometry(2.24, 28, 28),
         new THREE.ShaderMaterial({
@@ -1128,7 +1151,7 @@
         return new THREE.Vector3(-radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta));
       }
 
-      function rebuildMarkers() {
+      rebuildMarkers = function() {
         while (markersGroup.children.length) markersGroup.remove(markersGroup.children[0]);
         const c = CITIES[state.city];
         if (c) {
@@ -1255,7 +1278,7 @@
 
       // Camera Controller with Delta-Time Smooth Inertia
       let sph = { theta: 1.72, phi: 1.15, r: 6.85 };
-      let targetSph = { theta: 1.72, phi: 1.15, r: 6.85 };
+      targetSph = { theta: 1.72, phi: 1.15, r: 6.85 };
       let lookCurrent = new THREE.Vector3(0, 0, 0);
       let lookTarget = new THREE.Vector3(0, 0, 0);
       let issAngle = 0.5, moonAngle = 0.48;
@@ -1277,7 +1300,7 @@
       }, { passive: false });
 
       // 3D lat/lon coordinate camera fly-to
-      function flyToLatLon(lat, lon, dist = 5.4) {
+      flyToLatLon = function(lat, lon, dist = 5.4) {
         setCameraTarget('earth');
         const worldDir = latLonToVec(lat, lon, 1).applyAxisAngle(Y_AXIS, earthSystem.rotation.y).normalize();
         targetSph.theta = Math.atan2(worldDir.z, worldDir.x);
@@ -1286,7 +1309,7 @@
         resumeSpinAt = Date.now() + 4500;
       }
 
-      function applyEarthMode() {
+      applyEarthMode = function() {
         if (state.isNightEarth && nightTex) {
           earthMat.color.setHex(0x8aa8d6);
           earthMat.map = nightTex;
@@ -1310,7 +1333,7 @@
       }
 
       let lastFrameTime = performance.now();
-      function animate(now) {
+      animate = function(now) {
         requestAnimationFrame(animate);
         // Pause WebGL rendering while a modal sheet is open
         if (state.activeModal) { lastFrameTime = now; return; }
@@ -1400,10 +1423,15 @@
       }
 
       window.addEventListener('resize', () => {
+        if (!webglReady || !camera || !renderer) return;
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
+      } catch (webglErr) {
+        webglReady = false;
+        console.warn('AETHER 3D fallback mode:', webglErr);
+      }
 
       // =========================================================================
       // 5. HUD & LAZY CHART UPDATES
@@ -1508,29 +1536,31 @@
         }
 
         const c = CITIES[state.city];
-        const baseline = getFiveYearBirthBaseline(state.city, state.birthYear);
-        const t2050 = getYearTemp(state.city, 2050, state.scenario);
-        const shift = +(t2050 - baseline).toFixed(2);
+        const baseline = +getFiveYearBirthBaseline(state.city, state.birthYear).toFixed(1);
+        const t2050 = +getYearTemp(state.city, 2050, state.scenario).toFixed(1);
+        const shift = +(t2050 - baseline).toFixed(1);
 
         document.getElementById('left-eyebrow').textContent = 'Climate Pulse';
         document.getElementById('city-title').textContent = state.city;
         document.getElementById('city-coords').textContent = `${c.lat.toFixed(1)}°N ${c.lon.toFixed(1)}°E`;
         document.getElementById('metric-temp').textContent = c.loading ? '…' : `${c.temp.toFixed(1)}°C`;
         document.getElementById('metric-aqi').textContent = c.loading ? '…' : `${Math.round(c.aqi)}`;
-        document.getElementById('metric-shift').textContent = `${shift >= 0 ? '+' : ''}${shift.toFixed(2)}°C`;
-        document.getElementById('birth-note').textContent = `Born ${state.birthYear} avg ${baseline}°C · ${state.scenario}`;
+        const shiftLblEl = document.getElementById('metric-shift-lbl');
+        if (shiftLblEl) shiftLblEl.textContent = `2050 vs ${state.birthYear}`;
+        document.getElementById('metric-shift').textContent = `${shift >= 0 ? '+' : ''}${shift.toFixed(1)}°C`;
+        document.getElementById('birth-note').textContent = `Born ${state.birthYear} avg ${baseline.toFixed(1)}°C · ${state.scenario}`;
         document.getElementById('chart-city-badge').textContent = `${state.city} · Year ${state.year}`;
         document.getElementById('climate-modal-title').textContent = `${state.city} · Climate Lab`;
         const ageNow = Math.max(1, 2026 - state.birthYear);
         const age2050 = 2050 - state.birthYear;
-        const tNowAvg = getYearTemp(state.city, 2025, state.scenario);
-        const diffNow = +(tNowAvg - baseline).toFixed(2);
-        document.getElementById('ms-born-lbl').textContent = `Born ${state.birthYear}`;
+        const tNowAvg = +getYearTemp(state.city, 2025, state.scenario).toFixed(1);
+        const diffNow = +(tNowAvg - baseline).toFixed(1);
+        document.getElementById('ms-born-lbl').textContent = `Born ${state.birthYear} Avg`;
         document.getElementById('ms-born-val').textContent = `${baseline.toFixed(1)}°C`;
-        document.getElementById('ms-today-lbl').textContent = `Today (Age ${ageNow})`;
-        document.getElementById('ms-today-val').textContent = `${tNowAvg.toFixed(1)}°C (${diffNow >= 0 ? '+' : ''}${diffNow}°)`;
-        document.getElementById('ms-2050-lbl').textContent = `2050 (Age ${age2050})`;
-        document.getElementById('ms-2050-val').textContent = `${t2050.toFixed(1)}°C (${shift >= 0 ? '+' : ''}${shift}°)`;
+        document.getElementById('ms-today-lbl').textContent = `2025 Avg (Age ${ageNow})`;
+        document.getElementById('ms-today-val').textContent = `${tNowAvg.toFixed(1)}°C (${diffNow >= 0 ? '+' : ''}${diffNow.toFixed(1)}°)`;
+        document.getElementById('ms-2050-lbl').textContent = `2050 Proj (Age ${age2050})`;
+        document.getElementById('ms-2050-val').textContent = `${t2050.toFixed(1)}°C (${shift >= 0 ? '+' : ''}${shift.toFixed(1)}°)`;
 
         const summaryByGrade = {
           '6': `When you were born around ${state.birthYear}, ${state.city}'s average temperature was ${baseline}°C. By 2050, our Earth blanket of greenhouse gases could warm it to ${t2050}°C (${shift >= 0 ? '+' : ''}${shift}°C hotter) — meaning longer summer heatwaves and heavier sudden rain.`,
@@ -1677,7 +1707,7 @@
               const kpVal = parseFloat(d[d.length - 1][1]);
               if (!isNaN(kpVal)) {
                 state.kp = kpVal;
-                document.getElementById('noaa-kp').textContent = `Kp ${kpVal.toFixed(1)}`;
+                document.getElementById('noaa-kp').innerHTML = `Kp ${kpVal.toFixed(1)} <span class="text-[10px] font-medium ${kpVal >= 5 ? 'text-rose-300' : 'text-emerald-200/80'}">${kpVal >= 5 ? 'Storm' : 'Quiet'}</span>`;
                 state.proofLog.noaa.status = 'LIVE';
                 state.proofLog.noaa.sample = `Kp ${kpVal.toFixed(1)} (${kpVal >= 5 ? 'Storm' : 'Quiet'})`;
               }
@@ -2215,25 +2245,30 @@
         const lang = detectLang(q);
         const low = q.toLowerCase();
         let reply = '';
+        let localInstant = false;
         let chips = ['Show Solar System', '2050 mein kya hoga?', 'Fly to Saturn'];
 
         // 1. Greetings & Identity
         if (/^(hi|hello|hey|namaste|namaskar|salam|yo|hola|good morning|good evening|how are you|kaise ho)[\s!?.]*$/i.test(q)) {
+          localInstant = true;
           reply = lang === 'hi'
             ? `Namaste! Main AETHER hoon — tumhara live Earth aur Solar System assistant. Abhi ${state.city} mein ${CITIES[state.city].temp.toFixed(1)}°C hai aur ISS ${Math.round(state.iss.vel).toLocaleString()} km/h pe orbit kar raha hai. Kya explore karna hai?`
             : `Hey! I'm AETHER, your live Earth and Solar System assistant. It's ${CITIES[state.city].temp.toFixed(1)}°C in ${state.city} right now and the ISS is flying at ${Math.round(state.iss.vel).toLocaleString()} km/h. What would you like to explore?`;
           chips = ['India mein temperature kya hai?', 'Show Solar System', '2050 future?'];
         }
         else if (/\b(who are you|who you are|what is your name|tell me about yourself|what can you do|tu kaun hai|tum kaun ho|tera naam|your name)\b/i.test(low)) {
+          localInstant = true;
           reply = lang === 'hi'
             ? 'Main AETHER hoon — ek real-time 3D Earth aur Solar System explorer jo NASA, NOAA, USGS aur Copernicus ERA5 ka live data simple language mein samjhata hai.'
             : 'I am AETHER — a real-time 3D Earth and Solar System explorer that turns live NASA, NOAA, USGS, and Copernicus ERA5 datasets into plain-language answers.';
         }
         else if (/\b(thank you|thanks|shukriya|dhanyavaad)\b/i.test(low)) {
+          localInstant = true;
           reply = lang === 'hi' ? 'Koi baat nahi bhai! Aur kuch poochna ho toh bas bolo.' : 'Anytime! Just ask whenever you want to explore more.';
         }
         // 2. Time & Date
         else if (/\b(what time|current time|kitne baje|samay kya|aaj ki date|today's date|what date)\b/i.test(low)) {
+          localInstant = true;
           const now = new Date();
           const tStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           const dStr = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -2241,18 +2276,22 @@
         }
         // 3. UI & Mode Commands
         else if (/(night mode|night earth|dark earth|raat|city lights)/i.test(low)) {
+          localInstant = true;
           state.isNightEarth = true; applyEarthMode();
           reply = lang === 'hi' ? 'Night Earth on kar diya hai — NASA Black Marble city lights dekho!' : 'Switched to NASA Black Marble Night Earth with glowing city lights.';
         }
         else if (/(day mode|day earth|blue marble|din)/i.test(low) && /(mode|earth|view|on|switch|karo)/i.test(low)) {
+          localInstant = true;
           state.isNightEarth = false; applyEarthMode();
           reply = lang === 'hi' ? 'Daylight NASA Blue Marble view wapas on kar diya hai.' : 'Switched back to sunlit NASA Blue Marble Earth.';
         }
         else if (/(open climate|climate lab|climate chart)/i.test(low)) {
+          localInstant = true;
           openModal('climate');
           reply = lang === 'hi' ? 'Climate Lab khol diya hai — yahan 1980 se 2050 tak ka ERA5 aur IPCC chart dekh sakte ho.' : 'Opened Climate Lab with the 1980 to 2050 ERA5 observed and IPCC projected chart.';
         }
         else if (/(open space|space lab)/i.test(low)) {
+          localInstant = true;
           openModal('space');
           reply = lang === 'hi' ? 'Space Lab khol diya hai — kisi bhi earthquake ya storm par click karke seedha wahan fly kar sakte ho.' : 'Opened Space Lab — click any live earthquake or NASA event to fly right to it.';
         }
@@ -2298,6 +2337,7 @@
           reply = lang === 'hi' ? 'Yeh raha hamara Moon — Earth se 3 lakh 84 hazaar km door, NASA LRO imagery ke saath.' : 'Focusing on the Moon — orbiting 384,400 kilometers from Earth with NASA LRO surface imagery.';
         }
         else if (/\b(earth|dharti|prithvi)\b/i.test(low) && /(back|return|show|fly|go|wapas|dikhao)/i.test(low)) {
+          localInstant = true;
           setCameraTarget('earth');
           reply = lang === 'hi' ? 'Live 3D Earth par wapas aa gaye hain.' : 'Returned to live 3D Earth view.';
         }
@@ -2430,13 +2470,15 @@
           }
         }
 
-        setAIStatus('Thinking', true);
-        showAIResponse(q, lang === 'hi' ? 'AETHER soch raha hai...' : 'AETHER is thinking...', [], true);
-        const reqCtx = await resolveRequestedContext(q);
-        if (myAskId !== activeAskId) return;
-        const gemReply = await askGeminiLive(q, lang, reqCtx);
-        if (myAskId !== activeAskId) return;
-        if (gemReply) reply = gemReply;
+        if (!localInstant) {
+          setAIStatus('Thinking', true);
+          showAIResponse(q, lang === 'hi' ? 'AETHER soch raha hai...' : 'AETHER is thinking...', [], true);
+          const reqCtx = await resolveRequestedContext(q);
+          if (myAskId !== activeAskId) return;
+          const gemReply = await askGeminiLive(q, lang, reqCtx);
+          if (myAskId !== activeAskId) return;
+          if (gemReply) reply = gemReply;
+        }
         setAIStatus(state.voiceOn ? 'Speaking' : '', state.voiceOn);
         showAIResponse(q, reply, chips);
         const replyLang = detectLang(reply);
@@ -2852,7 +2894,7 @@
       syncHUD();
       rebuildMarkers();
       renderSpaceLists();
-      requestAnimationFrame(animate);
+      if (webglReady) requestAnimationFrame(animate);
       fetchCityLive('New Delhi');
       fetchSpaceLive();
       setInterval(fetchSpaceLive, 30000);
